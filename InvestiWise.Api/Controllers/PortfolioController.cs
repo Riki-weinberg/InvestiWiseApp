@@ -4,11 +4,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Authorization;
 using InvestiWise.Api.Data;
 using InvestiWise.Api.Models;
 using InvestiWise.Api.Services;
 using InvestiWise.Api.Contracts;
+using System.Security.Claims;
+using System.IdentityModel.Tokens.Jwt;
+using Microsoft.AspNetCore.Authorization;
 
 namespace InvestiWise.Api.Controllers;
 [ApiController]
@@ -30,25 +32,28 @@ public class PortfolioController : ControllerBase
     [HttpPost("recommend")]
     public async Task<ActionResult<PortfolioResponse>> Recommend([FromBody] RecommendRequest req, CancellationToken ct)
     {
-        if(req.HorizonYears is null ||
-            req.RiskTolerance is null ||
-            req.LiquidityNeed is null)
-            {
-                return BadRequest("Missing profile fields");
-            }
+            // 1) userId מה־JWT
+    var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier)
+                    ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+    if (string.IsNullOrEmpty(userIdStr) || !int.TryParse(userIdStr, out var userId))
+        return Unauthorized("Missing/invalid user id in token.");
 
-            var profile = new InvestorProfile
-            {
-                UserId = req.UserId ?? 0,
-                HorizonYears = req.HorizonYears.Value,
-                RiskTolerance = req.RiskTolerance!.Value,
-                LiquidityNeed = req.LiquidityNeed!.Value,
-                Amount = req.Amount ?? 0,
-                CreatedAt = DateTime.UtcNow
-            };
+    // 2) ולידציה בסיסית לשדות הבקשה
+    if (req.HorizonYears is null || req.RiskTolerance is null || req.LiquidityNeed is null)
+        return BadRequest("Missing profile fields");
 
-            // נשמור גם את הפרופיל אם הגיע חדש
-            _db.InvestorProfiles.Add(profile);
+    // 3) יצירת הפרופיל עם userId אמיתי
+    var profile = new InvestorProfile
+    {
+        UserId = userId,                       // ← חשוב!
+        HorizonYears = req.HorizonYears.Value,
+        RiskTolerance = req.RiskTolerance!.Value,  // אם זה enum nullable
+        LiquidityNeed = req.LiquidityNeed!.Value,  // אם זה enum nullable
+        Amount = req.Amount ?? 0,
+        CreatedAt = DateTime.UtcNow
+    };
+
+    _db.InvestorProfiles.Add(profile);
         
 
         var portfolio = await _allocator.RecommendAsync(profile, profile.UserId, ct);

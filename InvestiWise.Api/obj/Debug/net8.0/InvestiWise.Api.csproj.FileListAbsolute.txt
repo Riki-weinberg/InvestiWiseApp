@@ -169,3 +169,4 @@ C:\ריקי\עבודות\investiwise-app\InvestiWise.Api\obj\Debug\net8.0\refint
 C:\ריקי\עבודות\investiwise-app\InvestiWise.Api\obj\Debug\net8.0\InvestiWise.Api.pdb
 C:\ריקי\עבודות\investiwise-app\InvestiWise.Api\obj\Debug\net8.0\InvestiWise.Api.genruntimeconfig.cache
 C:\ריקי\עבודות\investiwise-app\InvestiWise.Api\obj\Debug\net8.0\ref\InvestiWise.Api.dll
+C:\ריקי\עבודות\investiwise-app\InvestiWise.Api\obj\Debug\net8.0\InvestiWise.Api.sourcelink.json
