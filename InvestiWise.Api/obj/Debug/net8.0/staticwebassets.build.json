@@ -1,0 +1,11 @@
+{
+  "Version": 1,
+  "Hash": "PV0gWtay2/s5IL0iRUQnNZXhmKO/lpQANBOP3OscgYw=",
+  "Source": "InvestiWise.Api",
+  "BasePath": "_content/InvestiWise.Api",
+  "Mode": "Default",
+  "ManifestType": "Build",
+  "ReferencedProjectsConfiguration": [],
+  "DiscoveryPatterns": [],
+  "Assets": []
+}
