@@ -1,20 +1,24 @@
 using System.Text;
-using Microsoft.AspNetCore.Authentication.JwtBearer; // JwtBearerDefaults
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;                 // ← חשוב: ל-Swagger Bearer
 using InvestiWise.Api.Data;
-using System.Text.Json.Serialization;
 using InvestiWise.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-//JSON: enum as strings
+// Controllers + JSON (Enums כטקסט)
 builder.Services.AddControllers()
     .AddJsonOptions(o =>
         o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
 // EF Core
 builder.Services.AddDbContext<AppDbContext>(opt =>
     opt.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
+
+// DI
 builder.Services.AddScoped<IAllocatorService, SimpleAllocator>();
 
 // CORS לאנגולר
@@ -45,16 +49,30 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
-builder.Services.AddScoped<IAllocatorService, SimpleAllocator>();
-builder.Services.AddControllers();
+// Swagger + Bearer
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(c =>
+{
+    var scheme = new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Enter: Bearer {your JWT token}"
+    };
+    c.AddSecurityDefinition("Bearer", scheme);
+    c.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        { scheme, Array.Empty<string>() }
+    });
+});
 
 var app = builder.Build();
 
+// Pipeline
 app.UseCors("ng");
-app.UseAuthentication();
-app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
@@ -62,6 +80,10 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapControllers();
+
 app.Urls.Add("http://localhost:5000");
 app.Run();
